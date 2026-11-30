@@ -321,6 +321,12 @@ button:focus-visible {
 }
 .section-heading-row .section-description { margin: 0 0 4px; }
 .project-list { border-top: 1px solid var(--border); }
+.project-status {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
 .project-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -113,41 +113,13 @@
           <div>
             <h2 id="projects-title">Projects</h2>
           </div>
-          <p class="section-description">A selection of public repositories and deployed work. Repository details are refreshed from GitHub when available.</p>
+          <p class="section-description">Public repositories from my GitHub account, sorted by recent activity. <a href="https://github.com/Kinaray-aShikikantagaSanJose?tab=repositories" target="_blank" rel="noopener noreferrer">View all repositories <span aria-hidden="true">↗</span></a></p>
         </div>
 
-        <div class="project-list">
-          <article class="project-row">
-            <div class="project-content">
-              <p class="project-category">Academic capstone</p>
-              <h3>Palay Patrol</h3>
-              <p class="project-description">A mobile-based rice pest detection, hotspot monitoring, treatment recommendation, and infestation trend prediction system.</p>
-              <p class="project-tech"><strong>Technologies</strong> Dart, Flutter, Python, FastAPI, YOLOv8, OpenCV, PostgreSQL</p>
-              <p class="repo-fact" id="repo-facts-palay">GitHub primary language: Dart</p>
-              <div class="project-links">
-                <a href="https://github.com/Kinaray-aShikikantagaSanJose/A-Mobile-Based-Rice-Pest-Detection-and-Predictive-Infestation-Monitoring-System" target="_blank" rel="noopener noreferrer">Main repository <span aria-hidden="true">↗</span></a>
-                <a href="https://github.com/Kinaray-aShikikantagaSanJose/A-Mobile-Based-Rice-Pest-Detection-and-Predictive-Infestation-Monitoring-System-vercel-version-" target="_blank" rel="noopener noreferrer">Vercel version <span aria-hidden="true">↗</span></a>
-                <a href="https://palay-patrol-dashboard.vercel.app" target="_blank" rel="noopener noreferrer">Web dashboard <span aria-hidden="true">↗</span></a>
-                <a href="https://palay-patrol-mobile.vercel.app/#/login" target="_blank" rel="noopener noreferrer">Mobile app <span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-          </article>
-
-          <article class="project-row">
-            <div class="project-content">
-              <p class="project-category">Web project</p>
-              <h3>MyMEEDO</h3>
-              <p class="project-description">A responsive public-facing website for MEEDO San Jose, presenting its facilities, services, and economic programs. The repository describes a broader information and transaction-management platform for the office.</p>
-              <p class="project-tech"><strong>Technologies</strong> HTML, CSS, JavaScript, Tailwind CSS</p>
-              <p class="repo-fact" id="repo-facts-meedo">GitHub primary language: HTML</p>
-              <div class="project-links">
-                <a href="https://github.com/Kinaray-aShikikantagaSanJose/MyMEEDO-An-Integrated-Web-Based-Information-and-Transaction-Management-System" target="_blank" rel="noopener noreferrer">Source repository <span aria-hidden="true">↗</span></a>
-                <a id="meedo-live-link" href="https://mymeedo.vercel.app" target="_blank" rel="noopener noreferrer">Live website <span aria-hidden="true">↗</span></a>
-              </div>
-            </div>
-          </article>
+        <div class="project-list" id="project-list" aria-live="polite" aria-busy="true">
+          <p class="project-status">Loading public repositories from GitHub…</p>
         </div>
-        <p class="projects-footnote">GitHub metadata may take a moment to load; saved details remain available if the API is unavailable.</p>
+        <p class="projects-footnote">Repository details are loaded directly from GitHub. If loading fails, use the account link above to browse the repositories.</p>
       </div>
     </section>
 

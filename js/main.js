@@ -114,33 +114,39 @@
   const year = document.getElementById("current-year");
   if (year) year.textContent = String(new Date().getFullYear());
 
-  // Enrich saved project details from public GitHub metadata. No token is used.
   const githubOwner = "Kinaray-aShikikantagaSanJose";
-  const publicProjects = [
-    {
-      repo: "A-Mobile-Based-Rice-Pest-Detection-and-Predictive-Infestation-Monitoring-System",
-      factsId: "repo-facts-palay",
-      fallbackLanguage: "Dart"
-    },
-    {
-      repo: "MyMEEDO-An-Integrated-Web-Based-Information-and-Transaction-Management-System",
-      factsId: "repo-facts-meedo",
-      fallbackLanguage: "HTML",
-      homepageLinkId: "meedo-live-link"
-    }
-  ];
+  const projectList = document.getElementById("project-list");
 
-  async function fetchRepository(repoName) {
+  function getNextPageUrl(linkHeader) {
+    const nextLink = linkHeader?.split(",").find((link) => /;\s*rel="?next"?/.test(link));
+    if (!nextLink) return null;
+
+    const match = nextLink.match(/<([^>]+)>/);
+    if (!match) throw new Error("GitHub returned an invalid pagination link");
+
+    const url = new URL(match[1]);
+    if (url.origin !== "https://api.github.com" || !url.pathname.startsWith(`/users/${githubOwner}/repos`)) {
+      throw new Error("GitHub returned an unexpected pagination URL");
+    }
+    return url.href;
+  }
+
+  async function fetchRepositoriesPage(url) {
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 6500);
+    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
     try {
-      const response = await fetch(`https://api.github.com/repos/${githubOwner}/${repoName}`, {
+      const response = await fetch(url, {
         headers: { Accept: "application/vnd.github+json" },
         cache: "no-cache",
         signal: controller.signal
       });
-      if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
-      return await response.json();
+      if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}`);
+      const repositories = await response.json();
+      if (!Array.isArray(repositories)) throw new Error("GitHub returned an invalid repository list");
+      return {
+        repositories,
+        nextPageUrl: getNextPageUrl(response.headers.get("Link"))
+      };
     } finally {
       window.clearTimeout(timeoutId);
     }
@@ -155,37 +161,93 @@
     }
   }
 
-  async function syncGitHubDetails() {
-    const results = await Promise.allSettled(publicProjects.map((project) => fetchRepository(project.repo)));
-    results.forEach((result, index) => {
-      const project = publicProjects[index];
-      const facts = document.getElementById(project.factsId);
-      if (result.status !== "fulfilled") {
-        if (facts) facts.textContent = `GitHub primary language: ${project.fallbackLanguage} · saved details shown`;
-        return;
-      }
+  function createProjectCard(repo) {
+    const article = document.createElement("article");
+    article.className = "project-row";
 
-      const repo = result.value;
-      const language = typeof repo.language === "string" && repo.language.trim()
-        ? repo.language
-        : project.fallbackLanguage;
-      if (facts) {
-        const updatedAt = repo.pushed_at || repo.updated_at;
-        const updatedLabel = updatedAt
-          ? ` · Updated ${new Date(updatedAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })}`
-          : "";
-        facts.textContent = `GitHub primary language: ${language}${updatedLabel}`;
-        facts.title = updatedAt ? `Last pushed ${new Date(updatedAt).toLocaleString()}` : "Repository metadata retrieved from GitHub";
-      }
+    const content = document.createElement("div");
+    content.className = "project-content";
 
-      if (project.homepageLinkId && isSafeHttpUrl(repo.homepage || "")) {
-        const liveLink = document.getElementById(project.homepageLinkId);
-        if (liveLink) liveLink.href = repo.homepage;
-      }
-    });
+    const category = document.createElement("p");
+    category.className = "project-category";
+    category.textContent = "GitHub repository";
+
+    const title = document.createElement("h3");
+    title.textContent = repo.name;
+
+    const description = document.createElement("p");
+    description.className = "project-description";
+    description.textContent = repo.description || "No description provided.";
+
+    const facts = document.createElement("p");
+    facts.className = "repo-fact";
+    const updatedAt = repo.pushed_at ? new Date(repo.pushed_at) : null;
+    const updatedLabel = updatedAt && !Number.isNaN(updatedAt.getTime())
+      ? ` · Updated ${updatedAt.toLocaleDateString(undefined, { month: "short", year: "numeric" })}`
+      : "";
+    facts.textContent = `Primary language: ${repo.language || "Not specified"}${updatedLabel}`;
+
+    const links = document.createElement("div");
+    links.className = "project-links";
+    const repositoryLink = document.createElement("a");
+    repositoryLink.href = repo.html_url;
+    repositoryLink.target = "_blank";
+    repositoryLink.rel = "noopener noreferrer";
+    repositoryLink.append("View repository ");
+    const repositoryArrow = document.createElement("span");
+    repositoryArrow.setAttribute("aria-hidden", "true");
+    repositoryArrow.textContent = "↗";
+    repositoryLink.append(repositoryArrow);
+    links.append(repositoryLink);
+
+    if (isSafeHttpUrl(repo.homepage || "")) {
+      const homepageLink = document.createElement("a");
+      homepageLink.href = repo.homepage;
+      homepageLink.target = "_blank";
+      homepageLink.rel = "noopener noreferrer";
+      homepageLink.append("Live project ");
+      const homepageArrow = document.createElement("span");
+      homepageArrow.setAttribute("aria-hidden", "true");
+      homepageArrow.textContent = "↗";
+      homepageLink.append(homepageArrow);
+      links.append(homepageLink);
+    }
+
+    content.append(category, title, description, facts, links);
+    article.append(content);
+    return article;
   }
 
-  syncGitHubDetails().catch(() => {
-    // Saved repository information remains visible if GitHub is unavailable.
+  async function loadPublicRepositories() {
+    if (!projectList) return;
+
+    const repositories = [];
+    let nextPageUrl = `https://api.github.com/users/${githubOwner}/repos?type=owner&sort=updated&direction=desc&per_page=100`;
+    while (nextPageUrl) {
+      const page = await fetchRepositoriesPage(nextPageUrl);
+      repositories.push(...page.repositories);
+      nextPageUrl = page.nextPageUrl;
+    }
+
+    projectList.replaceChildren();
+    if (repositories.length === 0) {
+      const emptyState = document.createElement("p");
+      emptyState.className = "project-status";
+      emptyState.textContent = "No public repositories were found for this account.";
+      projectList.append(emptyState);
+    } else {
+      projectList.append(...repositories.map(createProjectCard));
+    }
+    projectList.setAttribute("aria-busy", "false");
+  }
+
+  loadPublicRepositories().catch((error) => {
+    console.error("Unable to load public GitHub repositories.", error);
+    if (!projectList) return;
+    const errorState = document.createElement("p");
+    errorState.className = "project-status";
+    errorState.textContent = "Unable to load repositories from GitHub. Use the account link above to browse them.";
+    projectList.replaceChildren(errorState);
+    projectList.setAttribute("aria-busy", "false");
   });
 })();
