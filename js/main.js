@@ -74,6 +74,22 @@
   }
 
   const sections = [...document.querySelectorAll("main section[id]")];
+  const revealTargets = document.querySelectorAll(
+    ".hero-grid > *, .about-layout, .section-heading, .project-list, .projects-footnote, .seminar-item, .toolkit-list, .contact-inner > *"
+  );
+
+  if (!reducedMotion.matches && "IntersectionObserver" in window) {
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        entry.target.classList.toggle("is-visible", entry.isIntersecting);
+      });
+    }, { threshold: 0.12 });
+    revealTargets.forEach((target) => {
+      target.classList.add("scroll-reveal");
+      revealObserver.observe(target);
+    });
+  }
+
   function setActiveSection(id) {
     navLinks.forEach((link) => {
       const active = link.getAttribute("href") === `#${id}`;
@@ -137,7 +153,6 @@
     try {
       const response = await fetch(url, {
         headers: { Accept: "application/vnd.github+json" },
-        cache: "no-cache",
         signal: controller.signal
       });
       if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}`);
@@ -152,6 +167,35 @@
     }
   }
 
+  async function fetchRepositoryLanguages(repo) {
+    const url = new URL(repo.languages_url);
+    if (url.origin !== "https://api.github.com"
+      || !url.pathname.startsWith(`/repos/${githubOwner}/`)
+      || !url.pathname.endsWith("/languages")) {
+      throw new Error("GitHub returned an unexpected repository languages URL");
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(url.href, {
+        headers: { Accept: "application/vnd.github+json" },
+        signal: controller.signal
+      });
+      if (!response.ok) throw new Error(`GitHub returned HTTP ${response.status}`);
+      const languages = await response.json();
+      if (!languages || typeof languages !== "object" || Array.isArray(languages)
+        || Object.entries(languages).some(([name, bytes]) => !name || !Number.isFinite(bytes) || bytes < 0)) {
+        throw new Error("GitHub returned invalid repository language data");
+      }
+      return Object.entries(languages)
+        .sort(([, firstBytes], [, secondBytes]) => secondBytes - firstBytes)
+        .map(([name]) => name);
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  }
+
   function isSafeHttpUrl(value) {
     try {
       const url = new URL(value);
@@ -161,7 +205,25 @@
     }
   }
 
-  function createProjectCard(repo) {
+  function renderProjectLanguages(languageList, languages) {
+    languageList.replaceChildren();
+    if (languages.length === 0) {
+      const status = document.createElement("li");
+      status.className = "project-language-status";
+      status.textContent = "No programming or markup languages detected.";
+      languageList.append(status);
+      return;
+    }
+
+    languages.forEach((language) => {
+      const pill = document.createElement("li");
+      pill.className = "project-language-pill";
+      pill.textContent = language;
+      languageList.append(pill);
+    });
+  }
+
+  function createProjectCard(repo, languages = null) {
     const article = document.createElement("article");
     article.className = "project-row";
 
@@ -179,13 +241,32 @@
     description.className = "project-description";
     description.textContent = repo.description || "No description provided.";
 
-    const facts = document.createElement("p");
-    facts.className = "repo-fact";
+    const languageGroup = document.createElement("div");
+    languageGroup.className = "project-language-group";
+    const languageLabel = document.createElement("p");
+    languageLabel.className = "project-language-label";
+    languageLabel.textContent = "Languages";
+    const languageList = document.createElement("ul");
+    languageList.className = "project-languages";
+    languageList.setAttribute("aria-label", `Programming and markup languages used in ${repo.name}`);
+    if (Array.isArray(languages)) {
+      renderProjectLanguages(languageList, languages);
+    } else {
+      const languageStatus = document.createElement("li");
+      languageStatus.className = "project-language-status";
+      languageStatus.textContent = "Loading languages…";
+      languageList.append(languageStatus);
+    }
+    languageGroup.append(languageLabel, languageList);
+
     const updatedAt = repo.pushed_at ? new Date(repo.pushed_at) : null;
-    const updatedLabel = updatedAt && !Number.isNaN(updatedAt.getTime())
-      ? ` · Updated ${updatedAt.toLocaleDateString(undefined, { month: "short", year: "numeric" })}`
-      : "";
-    facts.textContent = `Primary language: ${repo.language || "Not specified"}${updatedLabel}`;
+    const facts = updatedAt && !Number.isNaN(updatedAt.getTime())
+      ? document.createElement("p")
+      : null;
+    if (facts) {
+      facts.className = "repo-fact";
+      facts.textContent = `Updated ${updatedAt.toLocaleDateString(undefined, { month: "short", year: "numeric" })}`;
+    }
 
     const links = document.createElement("div");
     links.className = "project-links";
@@ -213,9 +294,59 @@
       links.append(homepageLink);
     }
 
-    content.append(category, title, description, facts, links);
+    content.append(category, title, description, languageGroup);
+    if (facts) content.append(facts);
+    content.append(links);
     article.append(content);
     return article;
+  }
+
+  async function loadProjectLanguages(repo, card) {
+    const languageList = card.querySelector(".project-languages");
+    if (!languageList) return;
+
+    try {
+      const languages = await fetchRepositoryLanguages(repo);
+      renderProjectLanguages(languageList, languages);
+      return true;
+    } catch (error) {
+      console.error(`Unable to load languages for ${repo.name}.`, error);
+      const status = document.createElement("li");
+      status.className = "project-language-status";
+      status.textContent = "Unable to load language data.";
+      languageList.replaceChildren(status);
+      return false;
+    }
+  }
+
+  function isValidProjectSnapshot(repositories) {
+    return Array.isArray(repositories) && repositories.length > 0
+      && repositories.every((repo) => {
+        if (!repo || typeof repo.name !== "string" || typeof repo.description !== "string"
+          || !Array.isArray(repo.languages) || repo.languages.some((language) => typeof language !== "string")) {
+          return false;
+        }
+        try {
+          const url = new URL(repo.html_url);
+          return url.protocol === "https:"
+            && url.hostname === "github.com"
+            && url.pathname.startsWith(`/${githubOwner}/`);
+        } catch {
+          return false;
+        }
+      });
+  }
+
+  async function loadSavedProjectSnapshot() {
+    const response = await fetch("data/projects.json");
+    if (!response.ok) throw new Error(`Saved project data returned HTTP ${response.status}`);
+    const repositories = await response.json();
+    if (!isValidProjectSnapshot(repositories)) throw new Error("Saved project data is invalid");
+
+    projectList.replaceChildren(
+      ...repositories.map((repo) => createProjectCard(repo, repo.languages))
+    );
+    projectList.setAttribute("aria-busy", "false");
   }
 
   async function loadPublicRepositories() {
@@ -236,18 +367,30 @@
       emptyState.textContent = "No public repositories were found for this account.";
       projectList.append(emptyState);
     } else {
-      projectList.append(...repositories.map(createProjectCard));
+      const cards = repositories.map(createProjectCard);
+      projectList.append(...cards);
+      const languageResults = await Promise.all(
+        cards.map((card, index) => loadProjectLanguages(repositories[index], card))
+      );
+      if (languageResults.some((loaded) => !loaded)) {
+        throw new Error("Unable to load language data for all public repositories");
+      }
     }
     projectList.setAttribute("aria-busy", "false");
   }
 
-  loadPublicRepositories().catch((error) => {
+  loadPublicRepositories().catch(async (error) => {
     console.error("Unable to load public GitHub repositories.", error);
     if (!projectList) return;
-    const errorState = document.createElement("p");
-    errorState.className = "project-status";
-    errorState.textContent = "Unable to load repositories from GitHub. Use the account link above to browse them.";
-    projectList.replaceChildren(errorState);
-    projectList.setAttribute("aria-busy", "false");
+    try {
+      await loadSavedProjectSnapshot();
+    } catch (snapshotError) {
+      console.error("Unable to load the saved project list.", snapshotError);
+      const errorState = document.createElement("p");
+      errorState.className = "project-status";
+      errorState.textContent = "Unable to load projects from GitHub or the saved project list. Use the account link above to browse them.";
+      projectList.replaceChildren(errorState);
+      projectList.setAttribute("aria-busy", "false");
+    }
   });
 })();
