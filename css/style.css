@@ -254,11 +254,11 @@ button:focus-visible {
 .hero-portrait {
   display: grid;
   place-items: center;
-  min-height: 240px;
+  min-height: 260px;
 }
 .profile-placeholder {
   display: grid;
-  width: clamp(180px, 16vw, 220px);
+  width: clamp(195px, 17vw, 240px);
   aspect-ratio: 1;
   place-items: center;
   border: 5px solid var(--accent);
@@ -541,7 +541,7 @@ button:focus-visible {
   .hero-grid { grid-template-columns: 1fr; gap: 46px; }
   .hero h1 { max-width: 720px; font-size: clamp(3.25rem, 10vw, 5.2rem); }
   .hero-lede { max-width: 680px; }
-  .hero-portrait { min-height: 200px; }
+  .hero-portrait { min-height: 240px; }
 
   .about-layout,
   .toolkit-layout { grid-template-columns: 1fr; gap: 30px; }
@@ -566,8 +566,8 @@ button:focus-visible {
   .hero-cta .button { width: 100%; }
   .availability-note { font-size: 0.76rem; }
   .hero-grid { gap: 38px; }
-  .hero-portrait { min-height: 180px; }
-  .profile-placeholder { width: 180px; }
+  .hero-portrait { min-height: 220px; }
+  .profile-placeholder { width: 195px; }
 
   .section { padding: 70px 0; }
   .section-heading h2,
