@@ -1,0 +1,38 @@
+[
+  {
+    "name": "HCI101-project-QR-based-attendance-and-registration-system",
+    "description": "A C# Windows Forms application for QR-code-based attendance and registration, featuring desktop interfaces, QR code processing, webcam integration, and database connectivity.",
+    "html_url": "https://github.com/Kinaray-aShikikantagaSanJose/HCI101-project-QR-based-attendance-and-registration-system",
+    "languages": ["C#"]
+  },
+  {
+    "name": "Web-Based-Online-Voting-System-with-Real-Time-Result-Tabulation-for-Student-Elections",
+    "description": "A PHP-based student election platform featuring voter and administrator dashboards, election management, ballot processing, and real-time vote result tabulation.",
+    "html_url": "https://github.com/Kinaray-aShikikantagaSanJose/Web-Based-Online-Voting-System-with-Real-Time-Result-Tabulation-for-Student-Elections",
+    "languages": ["PHP", "JavaScript", "CSS"]
+  },
+  {
+    "name": "A-Mobile-Based-Rice-Pest-Detection-and-Predictive-Infestation-Monitoring-System",
+    "description": "An integrated rice pest monitoring platform combining mobile-based pest detection, geospatial hotspot mapping, treatment recommendations, and predictive analytics for rice-farming communities.",
+    "html_url": "https://github.com/Kinaray-aShikikantagaSanJose/A-Mobile-Based-Rice-Pest-Detection-and-Predictive-Infestation-Monitoring-System",
+    "languages": ["Dart", "JavaScript", "Python", "C", "C++", "Java", "Kotlin", "Objective-C", "Swift", "CSS", "HTML", "CMake"]
+  },
+  {
+    "name": "A-Mobile-Based-Rice-Pest-Detection-and-Predictive-Infestation-Monitoring-System-vercel-version-",
+    "description": "Deployment-ready implementation of Palay Patrol, featuring a Flutter mobile application, React dashboard, FastAPI backend, and Supabase database infrastructure.",
+    "html_url": "https://github.com/Kinaray-aShikikantagaSanJose/A-Mobile-Based-Rice-Pest-Detection-and-Predictive-Infestation-Monitoring-System-vercel-version-",
+    "languages": ["Dart", "JavaScript", "Python", "C", "C++", "Java", "Kotlin", "Objective-C", "Swift", "CSS", "HTML", "CMake", "PLpgSQL", "Shell"]
+  },
+  {
+    "name": "Neil-Denise-Caba-ero-Portfolio",
+    "description": "A responsive student developer portfolio showcasing technical skills, projects, and experience through an accessible interface with light/dark mode and GitHub integration.",
+    "html_url": "https://github.com/Kinaray-aShikikantagaSanJose/Neil-Denise-Caba-ero-Portfolio",
+    "languages": ["CSS", "HTML", "JavaScript"]
+  },
+  {
+    "name": "MyMEEDO-An-Integrated-Web-Based-Information-and-Transaction-Management-System",
+    "description": "An integrated information and transaction management platform for MEEDO San Jose, Antique, connecting public services with facility management, reservations, payments, collections, and operational reporting.",
+    "html_url": "https://github.com/Kinaray-aShikikantagaSanJose/MyMEEDO-An-Integrated-Web-Based-Information-and-Transaction-Management-System",
+    "languages": ["PHP", "HTML", "CSS"]
+  }
+]
